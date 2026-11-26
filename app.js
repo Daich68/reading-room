@@ -1,3 +1,4 @@
+(() => {
 'use strict';
 const main = document.getElementById('main');
 const notice = document.getElementById('notice');
@@ -9,6 +10,7 @@ const topics = {sword:'Искусство меча', tea:'Чайная цере�
 const topic = () => location.hash.split('/')[1] || '';
 const noteDrafts = new Map();
 let authors = {};
+let notesState = 'ready';
 const getLesson = id => snapshot.lessons.find(item => item.id === id);
 const indexed = value => String(value).toLocaleLowerCase('ru').replace(/ё/g,'е');
 function say(message) {
@@ -36,7 +38,12 @@ function publishedComments(l) {
   ).join('');
   return `<details class="reference" open><summary>Как читают эту строку</summary>${paragraphs}</details>`;
 }
+function notesStatus() {
+  if (notesState === 'loading') return '<p role="status">Загружаю личные заметки из Telegram…</p>';
+  return '<p role="status">Telegram пока не вернул заметки.</p><button data-action="retry-notes">Загрузить заметки ещё раз</button>';
+}
 function noteBox(l) {
+  if (notesState !== 'ready') return `<details class="inline-note"><summary>Моя заметка</summary>${notesStatus()}</details>`;
   const saved = snapshot.notes[l.id] || '';
   const draft = noteDrafts.get(l.id) ?? saved;
   return `<details class="inline-note"${draft ? ' open' : ''}><summary>Моя заметка</summary><label class="sr-only" for="note">Заметка к фрагменту</label><textarea maxlength="4000" id="note" data-id="${html(l.id)}" placeholder="Какая деталь меняет твой перевод?">${html(draft)}</textarea><div class="actions"><button data-action="save-note" data-id="${html(l.id)}">Сохранить заметку</button></div></details>`;
@@ -104,7 +111,10 @@ function notebook() {
   const notes=snapshot.lessons.filter(l=>snapshot.notes[l.id]);
   const issued=[...snapshot.issued].reverse();
   const method = `<details class="reference"><summary>Как устроено повторение</summary><p>Утренний выпуск в чате запланирован на 09:00 по Москве. После чтения закрой текст, попробуй ответить и только затем открой разбор. К отмеченному фрагменту читальня вернётся завтра. Если вспомнишь его снова, интервалы вырастут до 3, 7, 14 и 30 дней. После «Было трудно» вопрос вернётся на следующий день. За день предлагается до двух повторений.</p><div class="links">${external('https://www.makeitstick.com/about-make-it-stick','Принципы Make It Stick')}${external('https://journals.sagepub.com/doi/abs/10.1111/j.1467-9280.2006.01693.x','Исследование воспроизведения по памяти')}</div></details>`;
-  return `<p class="eyebrow">Личное чтение</p><h1>Тетрадь</h1><p class="intro">${window.PocketReader?.cloudNotes?'Заметки доступны в Telegram под твоим аккаунтом. Повторения сохраняются на этом устройстве.':'Заметки и повторения сохраняются на этом устройстве.'}</p>${method}${rows('Мои заметки',notes,l=>`<a class="entry-title" href="#read/${encodeURIComponent(l.id)}">${html(l.title)}</a><p class="note-body">${html(snapshot.notes[l.id])}</p>`,'Здесь появится первая сохранённая заметка. Её можно написать на полях любого фрагмента.')}${rows('Дневник выдачи',issued,item=>{const l=getLesson(item.id); return l?`<p class="small">${longDate(item.date)} · ${snapshot.records[item.id]?'прочитано':'выдано'}</p><a class="entry-title" href="#read/${encodeURIComponent(item.id)}">${html(l.title)}</a>`:'';})}`;
+  const savedNotes = notesState === 'ready'
+    ? rows('Мои заметки',notes,l=>`<a class="entry-title" href="#read/${encodeURIComponent(l.id)}">${html(l.title)}</a><p class="note-body">${html(snapshot.notes[l.id])}</p>`,'Здесь появится первая сохранённая заметка. Её можно написать на полях любого фрагмента.')
+    : notesStatus();
+  return `<p class="eyebrow">Личное чтение</p><h1>Тетрадь</h1><p class="intro">${window.PocketReader?.cloudNotes?'Заметки доступны в Telegram под твоим аккаунтом. Повторения сохраняются на этом устройстве.':'Заметки и повторения сохраняются на этом устройстве.'}</p>${method}${savedNotes}${rows('Дневник выдачи',issued,item=>{const l=getLesson(item.id); return l?`<p class="small">${longDate(item.date)} · ${snapshot.records[item.id]?'прочитано':'выдано'}</p><a class="entry-title" href="#read/${encodeURIComponent(item.id)}">${html(l.title)}</a>`:'';})}`;
 }
 function render() {
   const [tab,id]=location.hash.slice(1).split('/');
@@ -122,10 +132,35 @@ async function mutate(action,id,extra) {
   if(!res.ok) throw new Error(String(res.status));
   snapshot=await res.json();
 }
+function refreshNotes() {
+  if (location.hash === '#notes') { render(); return; }
+  const box = main.querySelector('details.inline-note');
+  if (!box) return;
+  const id = location.hash.startsWith('#read/') ? location.hash.slice(6) : snapshot.lessonId;
+  const lesson = getLesson(id) || getLesson(snapshot.lessonId);
+  if (!lesson) return;
+  const wasOpen = box.open;
+  box.outerHTML = noteBox(lesson);
+  if (wasOpen) main.querySelector('details.inline-note').open = true;
+}
+async function syncNotes() {
+  if (notesState === 'loading') return;
+  notesState = 'loading';
+  refreshNotes();
+  try {
+    const notes = await PocketReader.readCloudNotes();
+    snapshot.notes = notes;
+    notesState = 'ready';
+  } catch {
+    notesState = 'error';
+  }
+  refreshNotes();
+}
 main.addEventListener('click',async event=>{
   const button=event.target.closest('button[data-action]');
   if(!button||pending) return;
   const {action,id,rating}=button.dataset;
+  if(action==='retry-notes'){void syncNotes();return;}
   if(action.endsWith('-start')){
     focus={id,mode:action.split('-')[0],shown:false};render();main.focus();window.scrollTo(0,0);return;
   }
@@ -160,6 +195,7 @@ async function boot() {
         history.replaceState(null,'',id&&getLesson(id)?'#read/'+encodeURIComponent(id):'#library');
       }
       render();
+      if (PocketReader.cloudNotes) void syncNotes();
     } catch {
       main.innerHTML='<h1>Не удалось открыть читальню</h1><p>Проверь соединение и попробуй ещё раз.</p><button id="reload-reader">Обновить</button>';
       document.getElementById('reload-reader').onclick=boot;
@@ -190,3 +226,4 @@ document.addEventListener('visibilitychange',async()=>{
   }
 });
 boot();
+})();

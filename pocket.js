@@ -20,7 +20,25 @@
   const noteKey = 'rr_note_';
   let library;
   function cloudCall(method, ...args) {
-    return new Promise((resolve, reject) => cloud[method](...args, (err, value) => err ? reject(Error(String(err))) : resolve(value)));
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(Error('Telegram не ответил')), 6000);
+      try {
+        cloud[method](...args, (err, value) => {
+          clearTimeout(timeout);
+          if (err) reject(Error(String(err)));
+          else resolve(value);
+        });
+      } catch (error) {
+        clearTimeout(timeout);
+        reject(error);
+      }
+    });
+  }
+  async function readCloudNotes() {
+    const keys = (await cloudCall('getKeys')).filter(key => key.startsWith(noteKey));
+    if (!keys.length) return {};
+    const entries = await cloudCall('getItems', keys);
+    return Object.fromEntries(keys.map(key => [key.slice(noteKey.length), entries[key]]));
   }
   function current() {
     const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Moscow'}).format(new Date());
@@ -36,18 +54,16 @@
     return {...publicDay(library.lessons, records, date), catalog:library.catalog, notes};
   }
   async function open() {
-    const response = await fetch('./library.json', {cache:'no-cache'});
-    if (!response.ok) throw Error('Не загрузилась библиотека');
-    library = await response.json();
-    const view = current();
-    if (cloud) {
-      const keys = (await cloudCall('getKeys')).filter(k => k.startsWith(noteKey));
-      if (keys.length) {
-        const entries = await cloudCall('getItems', keys);
-        for (const [key, text] of Object.entries(entries)) view.notes[key.slice(noteKey.length)] = text;
-      }
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 15000);
+    try {
+      const response = await fetch('./library.json', {cache:'no-cache', signal:request.signal});
+      if (!response.ok) throw Error('Не загрузилась библиотека');
+      library = await response.json();
+    } finally {
+      clearTimeout(timeout);
     }
-    return {view, authors:library.authors, glossary:library.glossary};
+    return {view:current(), authors:library.authors, glossary:library.glossary};
   }
   async function act(action, id, extra, previous) {
     const view = current();
@@ -66,5 +82,5 @@
     if (next.records[id]) localStorage.setItem(prefix+'study/'+id, JSON.stringify(next.records[id]));
     return {...current(), notes:view.notes};
   }
-  window.PocketReader = {open, act, cloudNotes:!!cloud};
+  window.PocketReader = {open, act, readCloudNotes, cloudNotes:!!cloud};
 })();
