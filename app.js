@@ -74,15 +74,20 @@ function exercise() {
 function libraryResults() {
   const query=indexed(search.trim());
   const matches = arr => arr.some(s=>indexed(s??'').includes(query));
+  const inTopic = l => !topics[topic()] || l.topics?.includes(topic());
+  const selectedLessons = snapshot.lessons.filter(inTopic);
   if(filter==='glossary'){
-    const items=glossary.filter(w=>matches([w.term,w.reading,w.senses,w.comment]));
-    return rows('Понятия',items,w=>`<h3><span lang="ja">${html(w.term)}</span> · ${html(w.reading)}</h3><p>${html(w.senses)}</p><p class="small">${html(w.comment)}</p>${snapshot.lessons.filter(l=>l.term===w.term).map(l=>`<a href="#read/${encodeURIComponent(l.id)}">${html(l.title)}</a>`).join(' · ')}`,glossaryFailure?'Словарь не загрузился. Обнови страницу.':'Совпадений нет.');
+    const terms = new Map(glossary.map(w=>[w.term,w]));
+    for(const l of selectedLessons) if(!terms.has(l.term)) terms.set(l.term,l);
+    const items=[...terms.values()].filter(w=>(!topics[topic()] || selectedLessons.some(l=>l.term===w.term)) && matches([w.term,w.reading,w.senses,w.comment]));
+    return rows('Понятия',items,w=>`<h3><span lang="ja">${html(w.term)}</span> · ${html(w.reading)}</h3><p>${html(w.senses)}</p><p class="small">${html(w.comment)}</p>${selectedLessons.filter(l=>l.term===w.term).map(l=>`<a href="#read/${encodeURIComponent(l.id)}">${html(l.title)}</a>`).join(' · ')}`,glossaryFailure?'Словарь не загрузился. Обнови страницу.':'Совпадений нет.');
   }
   if(filter==='lessons'){
-    const items=snapshot.lessons.filter(l=>(!topics[topic()] || l.topics?.includes(topic())) && matches([l.title,l.author,l.work,l.term,l.jp,l.ru]));
+    const items=selectedLessons.filter(l=>matches([l.title,l.author,l.work,l.term,l.jp,l.ru]));
     return rows('Фрагменты для чтения',items,l=>`<a class="entry-title" href="#read/${encodeURIComponent(l.id)}">${html(l.title)}</a><p class="small">${html(l.author)} · ${html(l.work)}${snapshot.records[l.id]?' · прочитано':''}</p><span lang="ja">${html(l.term)}</span> · ${html(l.senses)}`);
   }
-  const items=snapshot.catalog.filter(s=>(filter!=='local'||s.path)&&matches([s.title,s.author,s.note,s.status]));
+  const items=snapshot.catalog.filter(s=>(filter!=='local'||s.path)&&
+    (!topics[topic()] || s.topics?.includes(topic()) || selectedLessons.some(l=>l.path===s.path || l.url===s.url || l.volumeUrl===s.url))&&matches([s.title,s.author,s.note,s.status]));
   return rows(filter==='local'?'На этом компьютере':'Источники и издания',items,s=>`<h3>${html(s.title)}</h3><p class="small">${html(s.author)} <span class="dot">·</span> <span class="source-status">${html(s.status)}</span></p><p>${html(s.note)}</p><div class="links">${s.path?`<a href="${html(localLink(s.path))}" rel="noopener" target="_blank">Открыть файл</a>`:''}${external(s.url,'Страница издания')}</div>`);
 }
 function rows(title,items,row,empty='Совпадений нет. Попробуй имя автора или иероглиф.') {
