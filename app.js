@@ -105,7 +105,7 @@ function library() {
     const count=snapshot.lessons.filter(l=>l.topics?.includes(key)).length;
     return `<a href="#library/${key}"${topic()===key?' aria-current="page"':''}>${label}<span>${count}</span></a>`;
   }).join('');
-  return `<h1>Библиотека</h1><div class="shelves" aria-label="Темы чтения"><a href="#library"${!topic()?' aria-current="page"':''}>Все темы</a>${shelves}</div><label for="search" class="sr-only">Поиск в выбранном разделе</label><input id="search" class="search" type="search" placeholder="Автор, произведение, понятие…" value="${html(search)}"><div class="filters">${Object.entries({lessons:'Фрагменты',catalog:'Все источники',...(window.PocketReader?{}:{local:'Местные копии'}),glossary:'Словарь'}).map(([key,label])=>`<button aria-pressed="${key===filter}" data-action="filter" data-filter="${key}">${label}</button>`).join('')}</div><div id="results">${libraryResults()}</div>`;
+  return `<h1>Библиотека</h1><div class="shelves" aria-label="Темы чтения"><a href="#library"${!topic()?' aria-current="page"':''}>Все темы</a>${shelves}<a href="dao.html">Дао цзан</a></div><label for="search" class="sr-only">Поиск в выбранном разделе</label><input id="search" class="search" type="search" placeholder="Автор, произведение, понятие…" value="${html(search)}"><div class="filters">${Object.entries({lessons:'Фрагменты',catalog:'Все источники',...(window.PocketReader?{}:{local:'Местные копии'}),glossary:'Словарь'}).map(([key,label])=>`<button aria-pressed="${key===filter}" data-action="filter" data-filter="${key}">${label}</button>`).join('')}</div><div id="results">${libraryResults()}</div>`;
 }
 function notebook() {
   const notes=snapshot.lessons.filter(l=>snapshot.notes[l.id]);

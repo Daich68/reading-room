@@ -65,3 +65,29 @@ h3{font-size:1.33rem;line-height:1.28}
 @media(max-width:31em){.mast-inner{display:block}.brand{margin:.15rem 0 .3rem}nav{justify-content:space-between;gap:.45rem}nav a{padding:.45em .05em}main{padding-top:1.55rem}.spread{margin-top:1.45rem}.folio,.margin{padding-top:1rem}.focus .actions button{flex-grow:1}.shelf-head{align-items:center}}
 @media(prefers-reduced-motion:no-preference){button,a{transition:color .12s ease,background-color .12s ease}}
 @media(max-width:49em){.reading-col{display:contents}.spread .folio{grid-row:1}.spread .practice{grid-row:3;margin-top:0}.spread .recall{grid-row:4;margin-top:0}}
+.dao h1 [lang]{font-size:.64em;letter-spacing:.04em;color:var(--red)}
+.dao [lang="zh-Hant"]{font-family:"Microsoft JhengHei","Noto Serif CJK TC","Songti TC",serif}
+.dao-grid{display:grid;grid-template-columns:minmax(11rem,1fr) minmax(0,3fr);gap:clamp(2rem,5vw,5rem);margin-top:2rem}
+.dao-contents{align-self:start;position:sticky;top:1.5rem;border-top:.12rem solid var(--ink);padding-top:1rem}
+.dao-contents h2,.dao-source-title{font:600 .94rem/1.45 var(--sans)}
+.dao-contents ul,.dao-links,.dao-results{list-style:none;padding:0}
+.dao-contents ul{margin:.5rem 0 1rem}
+.dao-contents a,.dao-links a{display:inline-block;padding-block:.28em}
+.dao-card{border-top:.1rem solid var(--line);padding:1.2rem 0 2.4rem;scroll-margin-top:1rem}
+.dao-card:first-child{border-top-color:var(--ink)}.dao-card h2{margin:.32rem 0 .45rem}
+.dao-card p,.dao-card details,.dao-card h3{margin-top:.7rem}.dao-card p,.dao-reading p{max-width:70ch}
+.dao-card .dao-quote{font-size:clamp(1.45rem,2.7vw,2.3rem);line-height:1.6;margin:1.35rem 0 .55rem}
+.dao-card .dao-translation{font:clamp(1.22rem,2.2vw,1.7rem)/1.4 var(--serif);margin-bottom:0}
+.dao-card .dao-translation+.small{margin-top:.2rem}.dao-open{font-weight:600}
+.dao-card details{border-bottom:.065rem solid var(--line);padding:.45rem 0 .7rem}
+.dao-card details p{padding:0 .25rem .4rem}.dao-card summary,.dao-parts summary{color:var(--green)}
+.dao-links{margin:.3rem 0}.dao-card form{margin:1rem 0}.dao-card label{display:block;margin-bottom:.3rem}
+.dao-results li{border-bottom:.065rem solid var(--line);padding:.55rem 0}.dao-results small{display:block;color:var(--quiet)}
+.dao-reading{max-width:53rem;margin:auto}.dao-parts{margin:1rem 0}.dao-parts div{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:.7rem}
+.dao-leaf{border-top:.065rem solid var(--line);padding:.9rem 0 1.4rem;scroll-margin-top:.75rem}
+.dao-leaf h2{font:1rem/1.4 var(--sans);margin-bottom:.55rem}
+.dao-leaf p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(1.25rem,2.5vw,1.75rem);line-height:1.7}
+.dao-leaf mark{color:inherit;background:#e6ddbf}
+@media(max-width:31em){.dao-leaf p{font-size:clamp(1rem,4.8vw,1.25rem)}}
+.dao-leaf:target{border-top-color:var(--red)}.dao-leaf:target h2 a{color:var(--red)}.dao-reading>.small{margin:.9rem 0}
+@media(max-width:49em){.dao-grid{display:block;margin-top:1.25rem}.dao-contents{position:static;margin-bottom:1.25rem}.dao-contents ul,.dao-contents div{display:flex;flex-wrap:wrap;gap:.15rem .95rem}.dao-contents ul{margin:.3rem 0}.dao-contents br{display:none}.dao-card{padding-bottom:1.65rem}}
